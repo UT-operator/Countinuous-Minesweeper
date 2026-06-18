@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>연속 공간 지뢰찾기</title>
+    <style>
+        :root {
+            --bg: #0b1020;
+            --panel: rgba(255, 255, 255, 0.06);
+            --panel-border: rgba(255, 255, 255, 0.14);
+            --text: rgba(255, 255, 255, 0.92);
+            --muted: rgba(255, 255, 255, 0.65);
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", Arial, sans-serif;
+        }
+
+        .wrap {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 12px;
+            padding: 12px;
+            height: calc(100% - 24px);
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 900px) {
+            .wrap { grid-template-columns: 1fr; grid-template-rows: auto 260px; height: auto; }
+            .right { height: 260px; }
+        }
+
+        .left {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            flex: 1;
+            background: radial-gradient(1200px 600px at 30% 20%, rgba(64, 140, 255, 0.18), rgba(0,0,0,0) 60%),
+                        radial-gradient(1000px 500px at 70% 70%, rgba(255, 80, 100, 0.10), rgba(0,0,0,0) 55%),
+                        rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            box-sizing: border-box;
+            cursor: crosshair;
+        }
+
+        .hud {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .pill {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            padding: 8px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .pill strong { color: var(--text); }
+
+        .right {
+            background: var(--panel);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 12px;
+            box-sizing: border-box;
+            overflow: auto;
+        }
+
+        .right h2 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+        }
+
+        .section {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.10);
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: baseline;
+            margin: 6px 0;
+        }
+
+        .row span { color: var(--muted); }
+        .row strong { font-size: 14px; }
+
+        button {
+            appearance: none;
+            border: 1px solid var(--panel-border);
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button:hover { background: rgba(255, 255, 255, 0.12); }
+        button:active { transform: translateY(1px); }
+
+        .hint {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.86);
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.14);
+            padding: 2px 6px;
+            border-radius: 8px;
+        }
+
+        .log {
+            margin-top: 10px;
+            background: rgba(0,0,0,0.18);
+            border: 1px solid rgba(255,255,255,0.10);
+            border-radius: 10px;
+            padding: 10px;
+            max-height: 140px;
+            overflow: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 12px;
+            color: rgba(255,255,255,0.78);
+            white-space: pre-wrap;
+        }
+
+        .status-win { color: #7fe7b6; }
+        .status-lose { color: #ff7f90; }
+        .status-idle { color: rgba(255,255,255,0.78); }
+
+        /* 승리/패배 후: 부드러운 밝은 배경(눈부심 완화) + 가독성 */
+        body.result-win {
+            --bg: #e9f1ec;
+            --panel: rgba(255, 255, 255, 0.82);
+            --panel-border: rgba(25, 55, 40, 0.14);
+            --text: rgba(22, 32, 28, 0.92);
+            --muted: rgba(35, 48, 42, 0.62);
+        }
+        body.result-lose {
+            --bg: #f1eaec;
+            --panel: rgba(255, 255, 255, 0.82);
+            --panel-border: rgba(55, 30, 38, 0.14);
+            --text: rgba(32, 24, 28, 0.92);
+            --muted: rgba(48, 36, 40, 0.62);
+        }
+        body.result-win .status-win { color: #1a7a4a; }
+        body.result-lose .status-lose { color: #b83240; }
+        body.result-win .status-idle,
+        body.result-lose .status-idle { color: rgba(40, 45, 42, 0.72); }
+
+        body.result-win .section,
+        body.result-lose .section {
+            border-top-color: rgba(0, 0, 0, 0.08);
+        }
+        body.result-win canvas,
+        body.result-lose canvas {
+            background:
+                radial-gradient(900px 480px at 28% 18%, rgba(100, 170, 140, 0.12), rgba(0,0,0,0) 58%),
+                radial-gradient(800px 420px at 72% 72%, rgba(200, 150, 160, 0.08), rgba(0,0,0,0) 55%),
+                linear-gradient(165deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 249, 0.98) 100%);
+            border-color: var(--panel-border);
+        }
+        body.result-lose canvas {
+            background:
+                radial-gradient(900px 480px at 30% 20%, rgba(140, 160, 220, 0.10), rgba(0,0,0,0) 58%),
+                radial-gradient(800px 420px at 70% 70%, rgba(230, 140, 150, 0.10), rgba(0,0,0,0) 55%),
+                linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 247, 248, 0.98) 100%);
+        }
+        body.result-win .log,
+        body.result-lose .log {
+            background: rgba(0, 0, 0, 0.035);
+            border-color: rgba(0, 0, 0, 0.1);
+            color: rgba(35, 42, 38, 0.82);
+        }
+        body.result-win .kbd,
+        body.result-lose .kbd {
+            color: rgba(30, 38, 34, 0.9);
+            background: rgba(0, 0, 0, 0.05);
+            border-color: rgba(0, 0, 0, 0.12);
+        }
+        body.result-win button,
+        body.result-lose button {
+            background: rgba(0, 0, 0, 0.05);
+            border-color: var(--panel-border);
+            color: var(--text);
+        }
+        body.result-win button:hover,
+        body.result-lose button:hover {
+            background: rgba(0, 0, 0, 0.09);
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="left">
+            <div class="hud">
+                <div class="pill"><strong>연속 공간</strong> 지뢰찾기</div>
+                <div class="pill">좌클릭: 스캔(반지름 <strong id="scanRadLabel"></strong>)</div>
+                <div class="pill">우클릭/Shift+클릭: 깃발(허용 오차 <strong id="flagTolLabel"></strong>)</div>
+            </div>
+            <canvas id="game"></canvas>
+        </div>
+
+        <aside class="right">
+            <h2>게임 상태</h2>
+            <div class="row"><span>상태</span><strong id="status" class="status-idle">준비 중...</strong></div>
+            <div class="row"><span>스캔 횟수</span><strong id="scans">0</strong></div>
+            <div class="row"><span>폭발 반지름</span><strong id="explRadLabel"></strong></div>
+
+            <div class="row"><span>지뢰 밀도</span><strong id="mineDensityLabel">1.00x</strong></div>
+            <div style="margin:6px 0 0 0;">
+                <input id="mineDensityRange" type="range" min="0.50" max="2.00" step="0.05" value="1.00" style="width:100%;">
+            </div>
+            <div class="hint" style="margin-top:6px;">
+                현재 지뢰 수: <b id="minesNowLabel">21</b>
+            </div>
+
+            <div class="row"><span>승리 B 목표(정확한 깃발)</span><strong id="flagGoal">0</strong></div>
+            <div class="row"><span>정확한 깃발</span><strong id="flags">0</strong></div>
+            <div class="row"><span>깃발 오답 연속</span><strong id="wrongStreak">0</strong></div>
+            <div class="hint" style="margin-top:6px;">
+                깃발을 연속으로 <b id="wrongStreakMax">3</b>번 틀리면 패배합니다.
+            </div>
+            <div class="hint" style="margin-top:6px;">
+                승리 B: 지뢰 위치 근처에 정확한 깃발을 <b>승리 B 목표</b>(매 판 20~50, 지뢰 수 이하)만큼 꽂으면 승리합니다.
+            </div>
+
+            <div class="section">
+                <div class="row"><span>승리 A 목표(안전 체크포인트)</span><strong id="safeTotal">0</strong></div>
+                <div class="row"><span>탐사 완료(초록 점)</span><strong id="safeRevealed">0</strong></div>
+                <div class="hint" style="margin-top:8px;">
+                    초록 점은 <b>폭발 반지름 밖</b>이라고 미리 판정된 안전 체크포인트(샘플)입니다.
+                    <br>스캔 반지름이 그 점을 덮으면 탐사 완료로 표시됩니다.
+                    <br><b>승리 A:</b> 이 안전 체크포인트를 전부 탐사 완료하면 승리합니다.
+                </div>
+            </div>
+
+            <div class="section">
+                <button id="newGameBtn" type="button">새 게임</button>
+                <div class="hint" style="margin-top:8px;">
+                    각 스캔 포인트는 <b>가장 가까운 지뢰 거리</b>와 <b>반지름 내 지뢰 개수</b>로 위험도를 색으로 보여줍니다.
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="hint">최근 스캔</div>
+                <div id="log" class="log"></div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // ----------------------------
+        // Continuous-space configuration
+        // ----------------------------
+        const config = {
+            // 맵 축소(약 0.7배 선형): 1000×650과 동일 비율(20:13) 유지, 연산량 감소
+            worldW: 700,
+            worldH: 455,
+            // 면적 비율에 맞춘 기본 지뢰 수(밀도 슬라이더는 그대로 배수)
+            baseMines: 21,
+            // 지뢰 밀도 설정값 (지뢰 수는 reset 시 baseMines * mineDensity로 계산)
+            mineDensity: 1,
+            // 현재 판에 사용되는 실제 지뢰 수
+            mines: 21,
+            // When you scan a point: if any mine is within explosionRadius => game over.
+            explosionRadius: 41,
+            // Scan radius: report number of mines in this radius and nearest mine distance.
+            scanRadius: 138,
+            // Color mapping uses nearest mine distance relative to explosion/scan radii.
+            colorGamma: 1.15,
+            // 승리 B: 매 판 무작위 목표(범위는 reset 시 지뢰 수로 상한)
+            requiredFlagsMin: 20,
+            requiredFlagsMax: 50,
+            // Click tolerance for "correct flag"
+            flagTolerance: 13,
+
+            // Approximation for "explore all safe areas"
+            // We'll generate random safe checkpoints (not within explosionRadius of any mine).
+            // A scan reveals a checkpoint if the scan point is within scanRadius.
+            safeCheckpoints: 100,
+            // Scan ripple animation duration (milliseconds).
+            rippleDurationMs: 900,
+
+            // Flag rule: 연속으로 오답 3번이면 패배
+            maxWrongFlagStreak: 3,
+            seed: null, // set to number for deterministic runs
+        };
+
+        // ----------------------------
+        // Deterministic RNG (optional)
+        // ----------------------------
+        function mulberry32(a) {
+            return function() {
+                let t = a += 0x6D2B79F5;
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function makeRng(seed) {
+            if (typeof seed === "number") return mulberry32(seed >>> 0);
+            return Math.random;
+        }
+
+        function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+        function lerp(a, b, t) { return a + (b - a) * t; }
+
+        function lerpColor(c1, c2, t) {
+            return {
+                r: Math.round(lerp(c1.r, c2.r, t)),
+                g: Math.round(lerp(c1.g, c2.g, t)),
+                b: Math.round(lerp(c1.b, c2.b, t)),
+            };
+        }
+
+        function toCss(c, a = 1) {
+            return `rgba(${c.r},${c.g},${c.b},${a})`;
+        }
+
+        function dist2(ax, ay, bx, by) {
+            const dx = ax - bx;
+            const dy = ay - by;
+            return dx * dx + dy * dy;
+        }
+
+        // ----------------------------
+        // Game state
+        // ----------------------------
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+
+        const statusEl = document.getElementById("status");
+        const scansEl = document.getElementById("scans");
+        const logEl = document.getElementById("log");
+        const newGameBtn = document.getElementById("newGameBtn");
+
+        const scanRadLabel = document.getElementById("scanRadLabel");
+        const explRadLabel = document.getElementById("explRadLabel");
+        const flagTolLabel = document.getElementById("flagTolLabel");
+        const safeTotalEl = document.getElementById("safeTotal");
+        const safeRevealedEl = document.getElementById("safeRevealed");
+        const flagsEl = document.getElementById("flags");
+        const flagGoalEl = document.getElementById("flagGoal");
+        const mineDensityLabelEl = document.getElementById("mineDensityLabel");
+        const mineDensityRangeEl = document.getElementById("mineDensityRange");
+        const minesNowLabelEl = document.getElementById("minesNowLabel");
+        const wrongStreakEl = document.getElementById("wrongStreak");
+        const wrongStreakMaxEl = document.getElementById("wrongStreakMax");
+
+        let dpr = Math.max(1, window.devicePixelRatio || 1);
+        let mines = [];
+        let safeCheckpoints = [];
+        let revealedCheckpoint = new Set(); // index in safeCheckpoints
+        let scannedPoints = []; // [{x,y,minDist,nearCount,color,riskT}]
+        let flags = []; // [{x,y,mineIndex or null,correct}]
+        let flaggedMineIndices = new Set();
+        let scans = 0;
+        let gameOver = false;
+        let gameResult = null; // "win" | "lose"
+        let lastHover = null;
+        // Expanding scan wave effects (visual only)
+        let ripples = []; // [{x,y,startMs,color}]
+        let requiredFlagsNow = 0;
+        let wrongFlagStreak = 0;
+
+        function setStatus(text, kind) {
+            statusEl.textContent = text;
+            statusEl.className = "";
+            statusEl.classList.add(kind === "win" ? "status-win" : kind === "lose" ? "status-lose" : "status-idle");
+            document.body.classList.remove("result-win", "result-lose");
+            if (kind === "win") document.body.classList.add("result-win");
+            else if (kind === "lose") document.body.classList.add("result-lose");
+        }
+
+        // ----------------------------
+        // World scaling
+        // ----------------------------
+        function resize() {
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(320, rect.width);
+            const h = Math.max(240, rect.height);
+            dpr = Math.max(1, window.devicePixelRatio || 1);
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function screenToWorld(sx, sy) {
+            const rect = canvas.getBoundingClientRect();
+            const xN = (sx - rect.left) / rect.width;
+            const yN = (sy - rect.top) / rect.height;
+            return { x: xN * config.worldW, y: yN * config.worldH };
+        }
+
+        function worldToScreen(x, y) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                // Canvas drawing coordinates are local to the canvas element (0,0 at top-left).
+                x: (x / config.worldW) * rect.width,
+                y: (y / config.worldH) * rect.height,
+            };
+        }
+
+        // ----------------------------
+        // Mine generation
+        // ----------------------------
+        function generateMines(rng) {
+            mines = [];
+            for (let i = 0; i < config.mines; i++) {
+                mines.push({
+                    x: rng() * config.worldW,
+                    y: rng() * config.worldH
+                });
+            }
+        }
+
+        function generateSafeCheckpoints(rng) {
+            safeCheckpoints = [];
+            revealedCheckpoint = new Set();
+
+            const ex2 = config.explosionRadius * config.explosionRadius;
+            for (let i = 0; i < config.safeCheckpoints; i++) {
+                const px = rng() * config.worldW;
+                const py = rng() * config.worldH;
+
+                let nearExplosion = false;
+                for (let m = 0; m < mines.length; m++) {
+                    if (dist2(px, py, mines[m].x, mines[m].y) <= ex2) {
+                        nearExplosion = true;
+                        break;
+                    }
+                }
+                if (!nearExplosion) safeCheckpoints.push({ x: px, y: py });
+            }
+        }
+
+        function resetRun() {
+            gameOver = false;
+            gameResult = null;
+            scannedPoints = [];
+            flags = [];
+            flaggedMineIndices = new Set();
+            scans = 0;
+            revealedCheckpoint = new Set();
+            lastHover = null;
+            ripples = [];
+            wrongFlagStreak = 0;
+            logEl.textContent = "";
+
+            // Compute effective mine count from density setting.
+            config.mines = Math.max(1, Math.round(config.baseMines * config.mineDensity));
+            mineDensityLabelEl.textContent = `${config.mineDensity.toFixed(2)}x`;
+            minesNowLabelEl.textContent = String(config.mines);
+
+            const rng = makeRng(config.seed);
+            generateMines(rng);
+            generateSafeCheckpoints(rng);
+
+            const rfLo = config.requiredFlagsMin;
+            const rfHi = config.requiredFlagsMax;
+            const rolled = rfLo + Math.floor(rng() * (rfHi - rfLo + 1));
+            requiredFlagsNow = Math.min(config.mines, rolled);
+            requiredFlagsNow = Math.max(config.mines > 0 ? 1 : 0, requiredFlagsNow);
+
+            scansEl.textContent = String(scans);
+            safeTotalEl.textContent = String(safeCheckpoints.length);
+            safeRevealedEl.textContent = String(0);
+            flagsEl.textContent = String(0);
+            flagGoalEl.textContent = String(requiredFlagsNow);
+            wrongStreakEl.textContent = String(wrongFlagStreak);
+
+            setStatus("플레이 중", "idle");
+        }
+
+        // ----------------------------
+        // Detection / hazard
+        // ----------------------------
+        function analyzeScan(x, y) {
+            const sr = config.scanRadius;
+            const er = config.explosionRadius;
+            const sr2 = sr * sr;
+            const er2 = er * er;
+
+            let nearExplosionCount = 0;
+            let nearCount = 0;
+            let nearestD2 = Infinity;
+
+            for (let i = 0; i < mines.length; i++) {
+                const d2 = dist2(x, y, mines[i].x, mines[i].y);
+                if (d2 <= sr2) nearCount++;
+                if (d2 <= er2) nearExplosionCount++;
+                if (d2 < nearestD2) nearestD2 = d2;
+            }
+
+            const nearestDist = nearestD2 === Infinity ? Infinity : Math.sqrt(nearestD2);
+            return {
+                nearExplosionCount,
+                nearCount,
+                nearestDist,
+            };
+        }
+
+        function riskColorFromNearest(nearestDist) {
+            const blue = { r: 45, g: 108, b: 223 };   // #2d6cdf
+            const red = { r: 216, g: 58, b: 58 };    // #d83a3a
+            if (!isFinite(nearestDist)) {
+                return { color: blue, riskT: 0 };
+            }
+            const er = config.explosionRadius;
+            const sr = config.scanRadius;
+            const denom = Math.max(1e-6, (sr - er));
+            const t = 1 - clamp01((nearestDist - er) / denom);
+            const riskT = Math.pow(clamp01(t), config.colorGamma);
+            const col = lerpColor(blue, red, riskT);
+            return { color: col, riskT };
+        }
+
+        function easeOutCubic(t) {
+            return 1 - Math.pow(1 - t, 3);
+        }
+
+        function spawnScanRipple(worldX, worldY, color) {
+            ripples.push({
+                x: worldX,
+                y: worldY,
+                startMs: performance.now(),
+                color
+            });
+        }
+
+        // ----------------------------
+        // Drawing
+        // ----------------------------
+        function drawWorldCircle(worldX, worldY, radiusWorld) {
+            const s = worldToScreen(worldX, worldY);
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = rect.width / config.worldW;
+            const scaleY = rect.height / config.worldH;
+            const scale = (scaleX + scaleY) / 2;
+            const r = radiusWorld * scale;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        function drawScanMarker(worldX, worldY, { ringAlpha = 0.25, color, showExplosionRing = true, showScanRing = true }) {
+            ctx.save();
+            ctx.globalAlpha = ringAlpha;
+            ctx.lineWidth = 2;
+
+            if (showExplosionRing) {
+                // Explosion ring (inner)
+                ctx.strokeStyle = "rgba(255,80,100,0.9)";
+                drawWorldCircle(worldX, worldY, config.explosionRadius);
+            }
+
+            if (showScanRing) {
+                // Scan ring (outer, dashed)
+                ctx.strokeStyle = toCss(color, 0.95);
+                ctx.setLineDash([5, 6]);
+                drawWorldCircle(worldX, worldY, config.scanRadius);
+            }
+
+            ctx.restore();
+        }
+
+        function draw() {
+            const rect = canvas.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            ctx.clearRect(0, 0, w, h);
+            const nowMs = performance.now();
+
+            // World border
+            ctx.save();
+            ctx.globalAlpha = 0.75;
+            ctx.strokeStyle = "rgba(255,255,255,0.12)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(1, 1, w - 2, h - 2);
+            ctx.restore();
+
+            // Hover ring (pre-scan preview)
+            if (!gameOver && lastHover) {
+                drawScanMarker(lastHover.x, lastHover.y, { ringAlpha: 0.23, color: lastHover.color });
+            }
+
+            // Expanding scan ripples (파장 효과)
+            for (let i = ripples.length - 1; i >= 0; i--) {
+                const r = ripples[i];
+                const t = (nowMs - r.startMs) / config.rippleDurationMs;
+                if (t >= 1) {
+                    ripples.splice(i, 1);
+                    continue;
+                }
+                const tt = easeOutCubic(clamp01(t));
+                const radiusWorld = lerp(0, config.scanRadius, tt);
+                const alpha = (1 - t) * 0.85;
+
+                ctx.save();
+                ctx.globalAlpha = 1;
+                ctx.strokeStyle = toCss(r.color, alpha);
+                ctx.lineWidth = 2;
+                ctx.setLineDash([6, 7]);
+                drawWorldCircle(r.x, r.y, radiusWorld);
+                ctx.restore();
+            }
+
+            // Revealed safe checkpoints
+            for (let i = 0; i < safeCheckpoints.length; i++) {
+                if (!revealedCheckpoint.has(i)) continue;
+                const cp = safeCheckpoints[i];
+                const s = worldToScreen(cp.x, cp.y);
+                ctx.fillStyle = "rgba(127,231,182,0.75)";
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Flags
+            for (let i = 0; i < flags.length; i++) {
+                const f = flags[i];
+                const s = worldToScreen(f.x, f.y);
+                const poleTopY = s.y - 18;
+                const col = f.correct ? "rgba(127,231,182,0.95)" : "rgba(255,140,160,0.95)";
+                ctx.strokeStyle = col;
+                ctx.fillStyle = col;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(s.x, poleTopY);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(s.x, poleTopY);
+                ctx.lineTo(s.x + 12, poleTopY + 6);
+                ctx.lineTo(s.x, poleTopY + 12);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Mines reveal (only after game end)
+            if (gameOver) {
+                for (let i = 0; i < mines.length; i++) {
+                    const m = mines[i];
+                    const s = worldToScreen(m.x, m.y);
+                    ctx.fillStyle = "rgba(0,0,0,0.35)";
+                    ctx.beginPath();
+                    ctx.arc(s.x + 0.5, s.y + 0.5, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = "rgba(255,255,255,0.06)";
+                    ctx.beginPath();
+                    ctx.arc(s.x + 0.5, s.y + 0.5, 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.save();
+                    ctx.globalAlpha = 0.12;
+                    ctx.strokeStyle = "rgba(255,80,100,0.9)";
+                    ctx.lineWidth = 1;
+                    drawWorldCircle(m.x, m.y, config.explosionRadius);
+                    ctx.restore();
+                }
+            }
+
+            // Scanned points
+            for (let i = 0; i < scannedPoints.length; i++) {
+                const sp = scannedPoints[i];
+                drawScanMarker(sp.x, sp.y, { ringAlpha: 0.18, color: sp.color, showScanRing: false });
+                const s = worldToScreen(sp.x, sp.y);
+
+                ctx.fillStyle = toCss(sp.color, 0.90);
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, 7, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
+                ctx.fillStyle = "rgba(255,255,255,0.88)";
+                ctx.fillText(String(sp.nearCount), s.x + 10, s.y - 10);
+            }
+
+            requestAnimationFrame(draw);
+        }
+
+        // ----------------------------
+        // Interactions
+        // ----------------------------
+        function appendLog(line) {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, "0");
+            const mm = String(now.getMinutes()).padStart(2, "0");
+            const ss = String(now.getSeconds()).padStart(2, "0");
+            const prefix = `${hh}:${mm}:${ss}`;
+            logEl.textContent = `${prefix}  ${line}\n` + logEl.textContent;
+
+            const lines = logEl.textContent.split("\n");
+            if (lines.length > 18) logEl.textContent = lines.slice(0, 18).join("\n");
+        }
+
+        function updateUIAfterScanOrFlag() {
+            scansEl.textContent = String(scans);
+            safeTotalEl.textContent = String(safeCheckpoints.length);
+            safeRevealedEl.textContent = String(revealedCheckpoint.size);
+            flagsEl.textContent = String(flaggedMineIndices.size);
+        }
+
+        function checkWinConditions() {
+            if (safeCheckpoints.length > 0 && revealedCheckpoint.size >= safeCheckpoints.length) {
+                gameOver = true;
+                gameResult = "win";
+                setStatus("승리 A: 안전 체크포인트 탐사 완료", "win");
+                appendLog("승리 A: 안전 체크포인트 전부 탐사됨");
+                return true;
+            }
+
+            if (flaggedMineIndices.size >= requiredFlagsNow && requiredFlagsNow > 0) {
+                gameOver = true;
+                gameResult = "win";
+                setStatus("승리 B: 정확한 깃발 달성", "win");
+                appendLog(`승리 B: 정확한 깃발 ${requiredFlagsNow}개 달성`);
+                return true;
+            }
+
+            return false;
+        }
+
+        function lose(reason) {
+            gameOver = true;
+            gameResult = "lose";
+            setStatus("게임 오버", "lose");
+            appendLog(`게임 오버: ${reason}`);
+        }
+
+        function placeFlag(worldX, worldY) {
+            if (gameOver) return;
+
+            const tol2 = config.flagTolerance * config.flagTolerance;
+            let best = -1;
+            let bestD2 = Infinity;
+            for (let i = 0; i < mines.length; i++) {
+                const d2 = dist2(worldX, worldY, mines[i].x, mines[i].y);
+                if (d2 <= tol2 && d2 < bestD2) {
+                    best = i;
+                    bestD2 = d2;
+                }
+            }
+
+            const correct = best >= 0 && !flaggedMineIndices.has(best);
+            if (correct) flaggedMineIndices.add(best);
+
+            // Wrong-flag streak (연속 오답 3회 패배)
+            if (correct) {
+                wrongFlagStreak = 0;
+            } else {
+                wrongFlagStreak++;
+            }
+            wrongStreakEl.textContent = String(wrongFlagStreak);
+
+            flags.push({
+                x: worldX,
+                y: worldY,
+                mineIndex: best >= 0 ? best : null,
+                correct
+            });
+
+            appendLog(correct ? "깃발 성공" : `깃발 실패(오답 연속 ${wrongFlagStreak}/${config.maxWrongFlagStreak})`);
+            updateUIAfterScanOrFlag();
+
+            if (!correct && wrongFlagStreak >= config.maxWrongFlagStreak) {
+                lose("깃발 오답 연속 3회");
+                return;
+            }
+
+            checkWinConditions();
+        }
+
+        function scan(worldX, worldY) {
+            if (gameOver) return;
+
+            const res = analyzeScan(worldX, worldY);
+            scans++;
+
+            const { color } = riskColorFromNearest(res.nearestDist);
+            // Visual ripple effect from the click point
+            spawnScanRipple(worldX, worldY, color);
+            scannedPoints.push({
+                x: worldX,
+                y: worldY,
+                minDist: res.nearestDist,
+                nearCount: res.nearCount,
+                color,
+            });
+
+            const nearestText = isFinite(res.nearestDist) ? res.nearestDist.toFixed(1) : "Inf";
+            appendLog(`스캔 (${worldX.toFixed(0)}, ${worldY.toFixed(0)}): 반지름 내 지뢰=${res.nearCount}, 최근접=${nearestText}`);
+            updateUIAfterScanOrFlag();
+
+            // Lose if inside explosion range
+            if (res.nearExplosionCount > 0) {
+                lose("폭발 반지름 안을 스캔함");
+                return;
+            }
+
+            // Reveal safe checkpoints (sampling approximation)
+            const sr2 = config.scanRadius * config.scanRadius;
+            for (let i = 0; i < safeCheckpoints.length; i++) {
+                if (revealedCheckpoint.has(i)) continue;
+                const cp = safeCheckpoints[i];
+                if (dist2(worldX, worldY, cp.x, cp.y) <= sr2) revealedCheckpoint.add(i);
+            }
+
+            updateUIAfterScanOrFlag();
+            checkWinConditions();
+        }
+
+        function updateHover(sx, sy) {
+            if (gameOver) {
+                lastHover = null;
+                return;
+            }
+
+            const rect = canvas.getBoundingClientRect();
+            if (sx < rect.left || sx > rect.right || sy < rect.top || sy > rect.bottom) {
+                lastHover = null;
+                return;
+            }
+
+            const wpos = screenToWorld(sx, sy);
+            const res = analyzeScan(wpos.x, wpos.y);
+            const { color } = riskColorFromNearest(res.nearestDist);
+            lastHover = {
+                x: wpos.x,
+                y: wpos.y,
+                nearestDist: res.nearestDist,
+                nearCount: res.nearCount,
+                color,
+            };
+        }
+
+        canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+        canvas.addEventListener("mousemove", (e) => updateHover(e.clientX, e.clientY));
+        canvas.addEventListener("mouseleave", () => lastHover = null);
+
+        // Left click: scan. Right click/Shift+click: flag.
+        canvas.addEventListener("click", (e) => {
+            // Ignore right-click (handled by mousedown).
+            if (e.button === 2) return;
+            const wpos = screenToWorld(e.clientX, e.clientY);
+            if (e.shiftKey) placeFlag(wpos.x, wpos.y);
+            else scan(wpos.x, wpos.y);
+        });
+
+        canvas.addEventListener("mousedown", (e) => {
+            if (e.button === 2) {
+                const wpos = screenToWorld(e.clientX, e.clientY);
+                placeFlag(wpos.x, wpos.y);
+            }
+        });
+
+        // ----------------------------
+        // Init
+        // ----------------------------
+        function initUI() {
+            scanRadLabel.textContent = String(config.scanRadius);
+            explRadLabel.textContent = String(config.explosionRadius);
+            flagTolLabel.textContent = String(config.flagTolerance);
+            wrongStreakMaxEl.textContent = String(config.maxWrongFlagStreak);
+
+            mineDensityRangeEl.value = String(config.mineDensity);
+            mineDensityLabelEl.textContent = `${config.mineDensity.toFixed(2)}x`;
+        }
+
+        function start() {
+            resize();
+            initUI();
+            resetRun();
+            requestAnimationFrame(draw);
+        }
+
+        window.addEventListener("resize", () => resize());
+        newGameBtn.addEventListener("click", () => resetRun());
+
+        mineDensityRangeEl.addEventListener("input", (e) => {
+            config.mineDensity = parseFloat(e.target.value);
+            resetRun();
+        });
+
+        start();
+    </script>
+</body>
+</html>

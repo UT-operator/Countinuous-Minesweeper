@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="¹¬ Tt">
+  <rect width="960" height="540" fill="#e9f1ec"/>
+  <rect x="12" y="12" width="616" height="516" rx="12" fill="url(#w)" stroke="rgba(25,55,40,0.14)"/>
+  <defs>
+    <linearGradient id="w" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#f0f6f2"/>
+    </linearGradient>
+  </defs>
+  <!-- revealed mines -->
+  <circle cx="200" cy="220" r="6" fill="rgba(0,0,0,0.35)"/>
+  <circle cx="350" cy="300" r="6" fill="rgba(0,0,0,0.35)"/>
+  <circle cx="480" cy="180" r="6" fill="rgba(0,0,0,0.35)"/>
+  <circle cx="520" cy="380" r="6" fill="rgba(0,0,0,0.35)"/>
+  <!-- green checkpoints -->
+  <circle cx="280" cy="350" r="4" fill="#1a7a4a"/>
+  <circle cx="400" cy="250" r="4" fill="#1a7a4a"/>
+  <circle cx="450" cy="420" r="4" fill="#1a7a4a"/>
+  <!-- flags -->
+  <line x1="300" y1="200" x2="300" y2="180" stroke="#1a7a4a" stroke-width="2"/>
+  <polygon points="300,180 312,186 300,192" fill="#1a7a4a"/>
+
+  <rect x="640" y="12" width="308" height="516" rx="12" fill="rgba(255,255,255,0.82)" stroke="rgba(25,55,40,0.14)"/>
+  <text x="656" y="44" fill="rgba(22,32,28,0.92)" font-family="Segoe UI, sans-serif" font-size="16" font-weight="600">Œ„ ÁÜ</text>
+  <text x="656" y="78" fill="rgba(35,48,42,0.62)" font-family="Segoe UI, sans-serif" font-size="13">ÁÜ</text>
+  <text x="900" y="78" text-anchor="end" fill="#1a7a4a" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700">¹¬ A: H ´lìx¸ Ð¬ DÌ</text>
+  <text x="480" y="290" text-anchor="middle" fill="#1a7a4a" font-family="Segoe UI, sans-serif" font-size="28" font-weight="700">¹¬!</text>
+  <text x="480" y="328" text-anchor="middle" fill="rgba(35,48,42,0.62)" font-family="Segoe UI, sans-serif" font-size="14">0½t Œ p °ü| Ux`  ˆµÈä</text>
+</svg>

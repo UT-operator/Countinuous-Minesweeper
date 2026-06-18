@@ -1,0 +1,21 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-label="스캔 위험도 표시">
+  <rect width="960" height="540" fill="#0b1020"/>
+  <text x="480" y="48" text-anchor="middle" fill="rgba(255,255,255,0.92)" font-family="Segoe UI, sans-serif" font-size="20" font-weight="600">스캔 결과 — 위험도 색상</text>
+  <text x="480" y="76" text-anchor="middle" fill="rgba(255,255,255,0.55)" font-family="Segoe UI, sans-serif" font-size="13">가까운 지뢰일수록 빨강 · 멀수록 파랑 · 숫자는 반지름 내 지뢰 개수</text>
+  <circle cx="180" cy="260" r="70" fill="none" stroke="rgba(255,80,100,0.45)" stroke-width="2"/>
+  <circle cx="180" cy="260" r="10" fill="#2d6cdf"/>
+  <text x="196" y="252" fill="white" font-family="Consolas, monospace" font-size="14">1</text>
+  <text x="180" y="360" text-anchor="middle" fill="#7eb8ff" font-family="Segoe UI, sans-serif" font-size="14">안전 (파랑)</text>
+  <circle cx="480" cy="260" r="70" fill="none" stroke="rgba(255,80,100,0.45)" stroke-width="2"/>
+  <circle cx="480" cy="260" r="10" fill="#a060a0"/>
+  <text x="496" y="252" fill="white" font-family="Consolas, monospace" font-size="14">4</text>
+  <text x="480" y="360" text-anchor="middle" fill="#c8a0c8" font-family="Segoe UI, sans-serif" font-size="14">주의 (중간)</text>
+  <circle cx="780" cy="260" r="70" fill="none" stroke="rgba(255,80,100,0.45)" stroke-width="2"/>
+  <circle cx="780" cy="260" r="10" fill="#d83a3a"/>
+  <text x="796" y="252" fill="white" font-family="Consolas, monospace" font-size="14">8</text>
+  <text x="780" y="360" text-anchor="middle" fill="#ff9090" font-family="Segoe UI, sans-serif" font-size="14">위험 (빨강)</text>
+  <line x1="120" y1="430" x2="200" y2="430" stroke="rgba(255,80,100,0.9)" stroke-width="2"/>
+  <text x="210" y="435" fill="rgba(255,255,255,0.65)" font-family="Segoe UI, sans-serif" font-size="12">폭발 반지름 (터치 시 게임 오버)</text>
+  <line x1="120" y1="460" x2="200" y2="460" stroke="rgba(45,108,223,0.8)" stroke-width="2" stroke-dasharray="5 6"/>
+  <text x="210" y="465" fill="rgba(255,255,255,0.65)" font-family="Segoe UI, sans-serif" font-size="12">스캔 반지름 (정보 수집 범위)</text>
+</svg>
