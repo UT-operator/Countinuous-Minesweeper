@@ -113,6 +113,9 @@ python -m http.server 8080
 ├── index.html              # 게임 메인 파일 (GitHub Pages 진입점)
 ├── README.md
 ├── .gitignore
+├── scripts/
+│   ├── env.ps1
+│   └── deploy.ps1
 └── docs/
     └── screenshots/        # README용 스크린샷
         ├── gameplay.svg
@@ -122,7 +125,54 @@ python -m http.server 8080
 
 ---
 
-## GitHub Pages 배포 방법
+```
+F:\
+├── 3D MIND\                    # 게임 프로젝트 (이 저장소)
+│   ├── index.html
+│   ├── scripts\
+│   │   ├── env.ps1             # F: 드라이브 Git/gh 경로
+│   │   └── deploy.ps1          # GitHub 배포 자동화
+│   └── ...
+├── Unity\PortableGit\          # Git (이미 설치됨 — 재설치 안 함)
+└── GitHub\
+    ├── cli\bin\gh.exe          # GitHub CLI (없을 때만 deploy가 설치)
+    ├── config\gitconfig        # Git 전역 설정 (F:에 저장)
+    ├── config\gh\              # GitHub 로그인·토큰 (F:에 저장)
+    └── downloads\              # gh 설치 zip (재다운로드 방지)
+```
+
+---
+
+## F: 외장하드 배포 (권장)
+
+게임·Git·GitHub 설정을 **모두 F 드라이브**에 두도록 구성되어 있습니다.  
+이미 있는 도구는 다시 설치하지 않습니다.
+
+| 항목 | F: 경로 |
+|------|---------|
+| 게임 | `F:\3D MIND` |
+| Git | `F:\Unity\PortableGit\cmd\git.exe` |
+| GitHub CLI | `F:\GitHub\cli\bin\gh.exe` |
+| Git 설정 | `F:\GitHub\config\gitconfig` |
+| GitHub 로그인 | `F:\GitHub\config\gh` |
+
+PowerShell에서 한 번 실행하면 **커밋 → GitHub push → Pages 활성화**까지 진행합니다.
+
+```powershell
+F:\3D MIND\scripts\deploy.ps1
+```
+
+처음 실행 시 브라우저로 GitHub 로그인 창이 열립니다. 승인하면 토큰이 `F:\GitHub\config\gh`에 저장됩니다.
+
+저장소 이름을 바꾸려면:
+
+```powershell
+F:\3D MIND\scripts\deploy.ps1 -RepoName "원하는-저장소-이름"
+```
+
+---
+
+## GitHub Pages 배포 방법 (수동)
 
 1. GitHub에 새 저장소를 만듭니다.
 2. 이 프로젝트 파일을 저장소 루트에 push합니다. (`index.html`이 루트에 있어야 합니다.)

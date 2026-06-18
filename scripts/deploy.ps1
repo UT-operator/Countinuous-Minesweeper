@@ -98,16 +98,24 @@ function Ensure-GitRepo {
 
 function Ensure-GhAuth {
     $env:GH_CONFIG_DIR = $script:GhConfigDir
-    $auth = & $script:GhExe auth status 2>&1 | Out-String
-    if ($LASTEXITCODE -ne 0) {
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & $script:GhExe auth status 2>&1 | Out-Null
+    $authed = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prevEap
+
+    if (-not $authed) {
         Write-Host ""
-        Write-Host "GitHub 로그인이 필요합니다. 브라우저 창이 열리면 승인해 주세요."
-        Write-Host "설정·토큰은 F:\GitHub\config\gh 에 저장됩니다."
+        Write-Host "GitHub 로그인이 필요합니다. 브라우저 창이 열리면 승인해 주세요." -ForegroundColor Yellow
+        Write-Host "설정·토큰 저장 위치: F:\GitHub\config\gh"
         Write-Host ""
         & $script:GhExe auth login --hostname github.com --git-protocol https --web
+        if ($LASTEXITCODE -ne 0) {
+            throw "GitHub 로그인에 실패했습니다. 터미널에서 다시 실행하세요: F:\3D MIND\scripts\deploy.ps1"
+        }
     } else {
-        Write-Host "[OK] GitHub 로그인됨"
-        Write-Host $auth
+        Write-Host "[OK] GitHub 로그인됨 (F:\GitHub\config\gh)"
+        & $script:GhExe auth status
     }
 }
 
