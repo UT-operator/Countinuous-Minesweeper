@@ -131,7 +131,8 @@ F:\
 │   ├── index.html
 │   ├── scripts\
 │   │   ├── env.ps1             # F: 드라이브 Git/gh 경로
-│   │   └── deploy.ps1          # GitHub 배포 자동화
+│   │   ├── deploy.ps1          # GitHub 배포 자동화
+│   │   └── link-repo.ps1       # 기존 저장소에 연결
 │   └── ...
 ├── Unity\PortableGit\          # Git (이미 설치됨 — 재설치 안 함)
 └── GitHub\
@@ -169,6 +170,52 @@ F:\3D MIND\scripts\deploy.ps1
 ```powershell
 F:\3D MIND\scripts\deploy.ps1 -RepoName "원하는-저장소-이름"
 ```
+
+### 이미 만든 GitHub 저장소에 연결하기
+
+GitHub에 **빈 저장소를 이미 만들어 둔 경우**, 아래처럼 **저장소 주소만 넣어** 실행하면 됩니다.
+
+```powershell
+# 전체 URL
+F:\3D MIND\scripts\link-repo.ps1 -RepoUrl "https://github.com/내아이디/내저장소"
+
+# 또는 짧은 형식
+F:\3D MIND\scripts\link-repo.ps1 -RepoUrl "내아이디/내저장소"
+```
+
+`deploy.ps1`에서도 동일합니다:
+
+```powershell
+F:\3D MIND\scripts\deploy.ps1 -RepoUrl "내아이디/내저장소" -UseExisting
+```
+
+**하는 일**
+
+1. `origin`을 해당 저장소 URL로 설정 (이미 있으면 주소만 변경)
+2. 로컬 변경사항 커밋 후 `main` 브랜치로 push
+3. 원격에 README 등이 있으면 자동 병합 후 다시 push
+4. GitHub Pages 활성화 시도
+
+**수동으로 연결하려면** (PowerShell, F: Git 사용):
+
+```powershell
+$env:GIT_CONFIG_GLOBAL = "F:\GitHub\config\gitconfig"
+$git = "F:\Unity\PortableGit\cmd\git.exe"
+
+# origin 설정 (이미 있으면 set-url)
+& $git -C "F:\3D MIND" remote add origin "https://github.com/내아이디/내저장소.git"
+# & $git -C "F:\3D MIND" remote set-url origin "https://github.com/내아이디/내저장소.git"
+
+& $git -C "F:\3D MIND" push -u origin main
+```
+
+**GitHub Pages** (웹에서 한 번만):
+
+1. 저장소 → **Settings** → **Pages**
+2. **Branch**: `main`, **Folder**: `/ (root)` → Save
+3. 플레이 주소: `https://내아이디.github.io/내저장소/`
+
+> `index.html`이 저장소 **루트**에 있어야 Pages에서 게임이 열립니다. (이미 `F:\3D MIND\index.html`에 있음)
 
 ---
 
