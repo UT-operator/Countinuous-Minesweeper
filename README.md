@@ -2,7 +2,7 @@
 
 > 칸이 없는 **연속 2D 공간**에서 스캔·깃발로 지뢰를 추적하는 브라우저 지뢰찾기 게임입니다.
 
-[![Play Game](https://img.shields.io/badge/Play-연속_공간_지뢰찾기-2d6cdf?style=for-the-badge)](https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO_NAME/)
+[![Play Game](https://img.shields.io/badge/Play-연속_공간_지뢰찾기-2d6cdf?style=for-the-badge)](https://ut-operator.github.io/Countinuous-Minesweeper/)
 [![HTML5](https://img.shields.io/badge/HTML5-Canvas-E34F26?style=flat-square&logo=html5&logoColor=white)](index.html)
 [![No Build](https://img.shields.io/badge/Build-불필요-success?style=flat-square)]()
 
@@ -12,7 +12,7 @@
 
 배포 후 아래 주소에서 바로 플레이할 수 있습니다.
 
-**`https://YOUR_GITHUB_USERNAME.github.io/YOUR_REPO_NAME/`**
+**`https://ut-operator.github.io/Countinuous-Minesweeper/`**
 
 > 저장소를 GitHub Pages에 연결한 뒤, `YOUR_GITHUB_USERNAME`과 `YOUR_REPO_NAME`을 본인 계정·저장소 이름으로 바꿔 주세요.
 
